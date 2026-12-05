@@ -4,6 +4,7 @@ import java.util.List;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record BookRequest(
@@ -14,5 +15,6 @@ public record BookRequest(
         String publisher,
         Integer publicationYear,
         String language,
-        @Size(max = 2000) String synopsis) {
+        @Size(max = 2000) String synopsis,
+        @Size(max = 500) @Pattern(regexp = "^(https?://.*)?$") String coverUrl) {
 }
