@@ -47,6 +47,12 @@ public class MemberService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "El email ya está registrado");
         }
 
+        boolean minor = Boolean.TRUE.equals(request.minor());
+        if (minor && (request.guardianName() == null || request.guardianName().isBlank())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El apoderado es obligatorio para socios menores");
+        }
+        String guardianName = minor ? request.guardianName().trim() : null;
+
         Instant now = Instant.now();
         User member = User.builder()
                 .documentType(request.documentType())
@@ -55,6 +61,8 @@ public class MemberService {
                 .lastName(request.lastName().trim())
                 .email(email)
                 .phone(request.phone())
+                .minor(minor)
+                .guardianName(guardianName)
                 .role(UserRole.MEMBER)
                 .status(UserStatus.ACTIVE)
                 .createdAt(now)

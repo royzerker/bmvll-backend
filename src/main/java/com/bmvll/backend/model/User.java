@@ -33,6 +33,11 @@ public class User {
     private String email;
 
     private String phone;
+
+    /** Boxed so documents saved before this field existed read as adults. */
+    private Boolean minor;
+    private String guardianName;
+
     private Address address;
 
     @Indexed
