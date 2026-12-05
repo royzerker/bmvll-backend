@@ -66,7 +66,7 @@ class BookServiceTest {
 
         BookResponse result = bookService.findById("b1");
 
-        assertEquals("https://covers.openlibrary.org/b/isbn/978843760494X-M.jpg", result.coverUrl());
+        assertEquals("https://covers.openlibrary.org/b/isbn/978843760494X-M.jpg?default=false", result.coverUrl());
     }
 
     @Test

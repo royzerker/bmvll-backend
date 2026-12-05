@@ -40,6 +40,6 @@ public record BookResponse(
             return book.getCoverUrl();
         }
         String isbn = book.getIsbn() == null ? "" : book.getIsbn().replaceAll("[^0-9Xx]", "");
-        return isbn.isEmpty() ? null : "https://covers.openlibrary.org/b/isbn/" + isbn + "-M.jpg";
+        return isbn.isEmpty() ? null : "https://covers.openlibrary.org/b/isbn/" + isbn + "-M.jpg?default=false";
     }
 }
