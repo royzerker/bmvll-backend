@@ -50,6 +50,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/books/**", "/api/categories/**").permitAll()
                         .requestMatchers("/api/auth/register").hasRole("ADMIN")
+                        .requestMatchers("/api/auth/staff").hasRole("ADMIN")
                         .anyRequest().hasAnyRole("ADMIN", "LIBRARIAN"))
                 .exceptionHandling(eh -> eh
                         .authenticationEntryPoint(restAuthEntryPoints)
