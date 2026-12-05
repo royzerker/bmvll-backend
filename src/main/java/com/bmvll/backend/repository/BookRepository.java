@@ -1,6 +1,7 @@
 package com.bmvll.backend.repository;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.mongodb.repository.MongoRepository;
 
@@ -12,4 +13,6 @@ public interface BookRepository extends MongoRepository<Book, String> {
     boolean existsByIsbn(String isbn);
 
     boolean existsByTitleIgnoreCase(String title);
+
+    Optional<Book> findFirstByTitleIgnoreCase(String title);
 }
