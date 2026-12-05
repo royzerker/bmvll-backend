@@ -71,6 +71,41 @@ public class CatalogSeedRunner implements ApplicationRunner {
             new SeedCategory("HP", "Historia del Perú", "Historia, cultura e identidad peruana."),
             new SeedCategory("CD", "Ciencia y divulgación", "Ciencia explicada para el público general."));
 
+    /** Portadas reales de Open Library (por título y autor); los ISBN del seed son sintéticos. */
+    private static final Map<String, String> COVERS = Map.ofEntries(
+            Map.entry("La ciudad y los perros", "https://covers.openlibrary.org/b/id/14588722-M.jpg"),
+            Map.entry("Conversación en La Catedral", "https://covers.openlibrary.org/b/id/12532400-M.jpg"),
+            Map.entry("La fiesta del Chivo", "https://covers.openlibrary.org/b/id/1047728-M.jpg"),
+            Map.entry("Pantaleón y las visitadoras", "https://covers.openlibrary.org/b/id/3075404-M.jpg"),
+            Map.entry("Los ríos profundos", "https://covers.openlibrary.org/b/id/7991279-M.jpg"),
+            Map.entry("El zorro de arriba y el zorro de abajo", "https://covers.openlibrary.org/b/id/5528004-M.jpg"),
+            Map.entry("Un mundo para Julius", "https://covers.openlibrary.org/b/id/2270425-M.jpg"),
+            Map.entry("El mundo es ancho y ajeno", "https://covers.openlibrary.org/b/id/5363085-M.jpg"),
+            Map.entry("Lima la horrible", "https://covers.openlibrary.org/b/id/9465855-M.jpg"),
+            Map.entry("Cien años de soledad", "https://covers.openlibrary.org/b/id/12627383-M.jpg"),
+            Map.entry("Pedro Páramo", "https://covers.openlibrary.org/b/id/5419076-M.jpg"),
+            Map.entry("Rayuela", "https://covers.openlibrary.org/b/id/1047466-M.jpg"),
+            Map.entry("Ficciones", "https://covers.openlibrary.org/b/id/10832290-M.jpg"),
+            Map.entry("La casa de los espíritus", "https://covers.openlibrary.org/b/id/15215112-M.jpg"),
+            Map.entry("Don Quijote de la Mancha", "https://covers.openlibrary.org/b/id/14428305-M.jpg"),
+            Map.entry("Crimen y castigo", "https://covers.openlibrary.org/b/id/12328823-M.jpg"),
+            Map.entry("Orgullo y prejuicio", "https://covers.openlibrary.org/b/id/15240603-M.jpg"),
+            Map.entry("1984", "https://covers.openlibrary.org/b/id/9267242-M.jpg"),
+            Map.entry("Los heraldos negros", "https://covers.openlibrary.org/b/id/11773080-M.jpg"),
+            Map.entry("Trilce", "https://covers.openlibrary.org/b/id/4909410-M.jpg"),
+            Map.entry("Veinte poemas de amor y una canción desesperada", "https://covers.openlibrary.org/b/id/747596-M.jpg"),
+            Map.entry("Poemas humanos", "https://covers.openlibrary.org/b/id/4911434-M.jpg"),
+            Map.entry("El principito", "https://covers.openlibrary.org/b/id/13499066-M.jpg"),
+            Map.entry("Paco Yunque", "https://covers.openlibrary.org/b/id/4405687-M.jpg"),
+            Map.entry("Cuentos de la selva", "https://covers.openlibrary.org/b/id/4902905-M.jpg"),
+            Map.entry("Harry Potter y la piedra filosofal", "https://covers.openlibrary.org/b/id/13966854-M.jpg"),
+            Map.entry("Tradiciones peruanas", "https://covers.openlibrary.org/b/id/5851189-M.jpg"),
+            Map.entry("Comentarios reales de los incas", "https://covers.openlibrary.org/b/id/7303304-M.jpg"),
+            Map.entry("Siete ensayos de interpretación de la realidad peruana", "https://covers.openlibrary.org/b/id/7955505-M.jpg"),
+            Map.entry("Breve historia del tiempo", "https://covers.openlibrary.org/b/id/10432365-M.jpg"),
+            Map.entry("Cosmos", "https://covers.openlibrary.org/b/id/8283901-M.jpg"),
+            Map.entry("Sapiens: de animales a dioses", "https://covers.openlibrary.org/b/id/8634250-M.jpg"));
+
     private static final List<SeedBook> BOOKS = List.of(
             new SeedBook("LP", "La ciudad y los perros", "Mario Vargas Llosa", "Seix Barral", 1963,
                     "Novela ambientada en el colegio militar Leoncio Prado.", 3),
@@ -190,6 +225,7 @@ public class CatalogSeedRunner implements ApplicationRunner {
     private void seedCatalog() {
         int newCategories = 0;
         int newBooks = 0;
+        int updatedCovers = 0;
         int newCopies = 0;
 
         Map<String, String> categoryIds = new HashMap<>();
@@ -206,7 +242,17 @@ public class CatalogSeedRunner implements ApplicationRunner {
             SeedBook b = BOOKS.get(i);
             int number = i + 1;
             String isbn = syntheticIsbn(number);
-            if (bookRepository.existsByIsbn(isbn) || bookRepository.existsByTitleIgnoreCase(b.title())) {
+            String cover = COVERS.get(b.title());
+            Book existing = bookRepository.findFirstByTitleIgnoreCase(b.title()).orElse(null);
+            if (existing != null || bookRepository.existsByIsbn(isbn)) {
+                // Completa la portada de los libros ya sembrados, sin pisar una puesta a mano.
+                if (existing != null && cover != null
+                        && (existing.getCoverUrl() == null || existing.getCoverUrl().isBlank())) {
+                    existing.setCoverUrl(cover);
+                    existing.setUpdatedAt(Instant.now());
+                    bookRepository.save(existing);
+                    updatedCovers++;
+                }
                 continue;
             }
 
@@ -220,6 +266,7 @@ public class CatalogSeedRunner implements ApplicationRunner {
                     .publicationYear(b.year())
                     .language("es")
                     .synopsis(b.synopsis())
+                    .coverUrl(cover)
                     .active(true)
                     .createdAt(now)
                     .updatedAt(now)
@@ -243,7 +290,8 @@ public class CatalogSeedRunner implements ApplicationRunner {
             }
         }
 
-        log.info("Seed del catálogo: {} categorías, {} libros y {} ejemplares nuevos", newCategories, newBooks, newCopies);
+        log.info("Seed del catálogo: {} categorías, {} libros y {} ejemplares nuevos; {} portadas completadas",
+                newCategories, newBooks, newCopies, updatedCovers);
     }
 
     /** 978-612-999-NNN-C con dígito de control ISBN-13 válido. */
