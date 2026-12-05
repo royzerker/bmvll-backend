@@ -61,7 +61,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: ghost
-      url: https://bmvll.razorstack.dev
+      url: https://api-bmvll.razorstack.dev/swagger-ui/index.html
     env:
       DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
       DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
