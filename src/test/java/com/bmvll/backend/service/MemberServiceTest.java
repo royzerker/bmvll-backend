@@ -1,7 +1,10 @@
 package com.bmvll.backend.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -18,6 +21,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.bmvll.backend.dto.MemberRequest;
+import com.bmvll.backend.dto.MemberResponse;
 import com.bmvll.backend.model.DocumentType;
 import com.bmvll.backend.model.User;
 import com.bmvll.backend.model.UserRole;
@@ -40,7 +44,7 @@ class MemberServiceTest {
         when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
         User member = memberService.create(
-                new MemberRequest(DocumentType.DNI, " 12345678 ", "Ana", "Quispe", "Ana@Mail.com", null));
+                new MemberRequest(DocumentType.DNI, " 12345678 ", "Ana", "Quispe", "Ana@Mail.com", null, null, null));
 
         assertEquals(UserRole.MEMBER, member.getRole());
         assertEquals(UserStatus.ACTIVE, member.getStatus());
@@ -53,7 +57,7 @@ class MemberServiceTest {
         when(userRepository.existsByDocumentTypeAndDocumentNumber(DocumentType.DNI, "12345678")).thenReturn(true);
 
         var ex = assertThrows(ResponseStatusException.class, () -> memberService.create(
-                new MemberRequest(DocumentType.DNI, "12345678", "Ana", "Quispe", "ana@mail.com", null)));
+                new MemberRequest(DocumentType.DNI, "12345678", "Ana", "Quispe", "ana@mail.com", null, null, null)));
 
         assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
         verify(userRepository, never()).save(any());
@@ -68,5 +72,50 @@ class MemberServiceTest {
         assertEquals(List.of(ana), memberService.search("quis"));
         assertEquals(List.of(luis), memberService.search("8765"));
         assertEquals(2, memberService.search("  ").size());
+    }
+
+    @Test
+    void create_menorSinApoderado_lanzaBadRequest() {
+        var ex = assertThrows(ResponseStatusException.class, () -> memberService.create(
+                new MemberRequest(DocumentType.DNI, "12345678", "Ana", "Quispe", "ana@mail.com", null, true, "  ")));
+
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void create_menorConApoderado_guardaDatos() {
+        when(userRepository.existsByDocumentTypeAndDocumentNumber(DocumentType.DNI, "12345678")).thenReturn(false);
+        when(userRepository.existsByEmail("ana@mail.com")).thenReturn(false);
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        User member = memberService.create(
+                new MemberRequest(DocumentType.DNI, "12345678", "Ana", "Quispe", "ana@mail.com", null, true, "  Juan Perez  "));
+
+        assertTrue(member.getMinor());
+        assertEquals("Juan Perez", member.getGuardianName());
+    }
+
+    @Test
+    void create_adulto_sinGuardian() {
+        when(userRepository.existsByDocumentTypeAndDocumentNumber(DocumentType.DNI, "12345678")).thenReturn(false);
+        when(userRepository.existsByEmail("ana@mail.com")).thenReturn(false);
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        User member = memberService.create(
+                new MemberRequest(DocumentType.DNI, "12345678", "Ana", "Quispe", "ana@mail.com", null, null, "Juan Perez"));
+
+        assertFalse(member.getMinor());
+        assertNull(member.getGuardianName());
+    }
+
+    @Test
+    void response_plazoSegunTipo() {
+        User minor = User.builder().firstName("Ana").minor(true).guardianName("Juan").build();
+        User adult = User.builder().firstName("Luis").minor(false).build();
+
+        assertTrue(MemberResponse.from(minor).minor());
+        assertEquals(7, MemberResponse.from(minor).loanDays());
+        assertEquals(14, MemberResponse.from(adult).loanDays());
     }
 }

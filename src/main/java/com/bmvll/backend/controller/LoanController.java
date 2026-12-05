@@ -32,22 +32,21 @@ public class LoanController {
         this.loanService = loanService;
     }
 
-    /** Con {@code userId}: historial del socio. Sin él: todos los préstamos activos. */
+    /** No params keeps the legacy view (all active loans) so existing clients do not break. */
     @GetMapping
-    public List<LoanResponse> list(@RequestParam(required = false) String userId) {
-        Instant now = Instant.now();
-        var loans = userId != null ? loanService.findByUserId(userId) : loanService.findActive();
-        return loans.stream().map(loan -> LoanResponse.from(loan, now)).toList();
+    public List<LoanResponse> list(@RequestParam(required = false) String userId,
+            @RequestParam(required = false) String status) {
+        return loanService.list(userId, status, Instant.now());
     }
 
     @PostMapping
     public ResponseEntity<LoanResponse> create(@Valid @RequestBody LoanRequest request, Authentication authentication) {
         var created = loanService.create(request, authentication.getName());
-        return ResponseEntity.status(HttpStatus.CREATED).body(LoanResponse.from(created, Instant.now()));
+        return ResponseEntity.status(HttpStatus.CREATED).body(loanService.toResponse(created, Instant.now()));
     }
 
     @PatchMapping("/{id}/return")
     public LoanResponse returnLoan(@PathVariable String id) {
-        return LoanResponse.from(loanService.returnLoan(id), Instant.now());
+        return loanService.toResponse(loanService.returnLoan(id), Instant.now());
     }
 }
