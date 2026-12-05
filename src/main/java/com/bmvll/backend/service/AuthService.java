@@ -1,6 +1,7 @@
 package com.bmvll.backend.service;
 
 import java.time.Instant;
+import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -86,6 +87,12 @@ public class AuthService {
                 .build();
 
         return userRepository.save(user);
+    }
+
+    public List<UserResponse> findStaff() {
+        return userRepository.findByRoleInOrderByLastNameAsc(List.of(UserRole.ADMIN, UserRole.LIBRARIAN)).stream()
+                .map(UserResponse::from)
+                .toList();
     }
 
     public UserResponse getCurrentUser(Authentication authentication) {
