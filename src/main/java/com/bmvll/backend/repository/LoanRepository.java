@@ -12,4 +12,10 @@ public interface LoanRepository extends MongoRepository<Loan, String> {
     List<Loan> findByUserIdOrderByLoanDateDesc(String userId);
 
     List<Loan> findByStatusOrderByDueDateAsc(LoanStatus status);
+
+    List<Loan> findAllByOrderByLoanDateDesc();
+
+    List<Loan> findByStatusOrderByLoanDateDesc(LoanStatus status);
+
+    List<Loan> findByUserIdAndStatusOrderByLoanDateDesc(String userId, LoanStatus status);
 }
