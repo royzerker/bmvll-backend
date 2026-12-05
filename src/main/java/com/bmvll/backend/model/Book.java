@@ -35,6 +35,7 @@ public class Book {
     private Integer publicationYear;
     private String language;
     private String synopsis;
+    private String coverUrl;
 
     private boolean active;
 

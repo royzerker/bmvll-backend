@@ -15,7 +15,8 @@ public record BookResponse(
         String language,
         String synopsis,
         long totalCopies,
-        long availableCopies) {
+        long availableCopies,
+        String coverUrl) {
 
     public static BookResponse from(Book book, long totalCopies, long availableCopies) {
         return new BookResponse(
@@ -29,6 +30,16 @@ public record BookResponse(
                 book.getLanguage(),
                 book.getSynopsis(),
                 totalCopies,
-                availableCopies);
+                availableCopies,
+                resolveCoverUrl(book));
+    }
+
+    /** Falls back to Open Library so books without an uploaded cover still show one. */
+    static String resolveCoverUrl(Book book) {
+        if (book.getCoverUrl() != null && !book.getCoverUrl().isBlank()) {
+            return book.getCoverUrl();
+        }
+        String isbn = book.getIsbn() == null ? "" : book.getIsbn().replaceAll("[^0-9Xx]", "");
+        return isbn.isEmpty() ? null : "https://covers.openlibrary.org/b/isbn/" + isbn + "-M.jpg";
     }
 }
