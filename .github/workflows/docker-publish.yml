@@ -61,7 +61,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: ghost
-      url: https://bmvll.razorstack.dev/swagger-ui/index.html
+      url: https://bmvll.razorstack.dev
     env:
       DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
       DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
@@ -69,9 +69,13 @@ jobs:
       DEPLOY_STACK_DIR: ${{ secrets.DEPLOY_STACK_DIR }}
       MONGODB_URI: ${{ secrets.MONGODB_URI }}
     steps:
-      # Descarga la imagen nueva en Ghost y reinicia solo este contenedor.
-      # Secrets: DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY, DEPLOY_STACK_DIR (carpeta con el
-      # docker-compose.yml de bmvll). Sin ellos la imagen se publica igual y este paso se salta.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: deploy
+
+      # Copia deploy/docker-compose.yml al servidor, descarga la imagen nueva y reinicia solo la API.
+      # Secrets: DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY, DEPLOY_STACK_DIR (carpeta del stack en el
+      # servidor, con su .env). Sin ellos la imagen se publica igual y este paso se salta.
       - name: Actualizar el contenedor
         if: env.DEPLOY_HOST != '' && env.DEPLOY_SSH_KEY != '' && env.DEPLOY_STACK_DIR != ''
         run: |
@@ -86,7 +90,10 @@ jobs:
               "cd '$DEPLOY_STACK_DIR' && umask 077 && IFS= read -r uri && { grep -v '^MONGODB_URI=' .env 2>/dev/null; printf 'MONGODB_URI=%s\n' \"\$uri\"; } > .env.new && mv .env.new .env"
           fi
           ssh -i ~/.ssh/id_deploy "$DEPLOY_USER@$DEPLOY_HOST" \
-            "cd '$DEPLOY_STACK_DIR' && (git pull -q --ff-only || echo 'git pull omitido') && docker compose pull api && docker compose up -d api && (docker image prune -f || true)"
+            "mkdir -p '$DEPLOY_STACK_DIR'"
+          scp -i ~/.ssh/id_deploy deploy/docker-compose.yml "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_STACK_DIR/docker-compose.yml"
+          ssh -i ~/.ssh/id_deploy "$DEPLOY_USER@$DEPLOY_HOST" \
+            "cd '$DEPLOY_STACK_DIR' && docker compose pull api && docker compose up -d api && (docker image prune -f || true)"
 
       - name: Verificar que la API responde
         if: env.DEPLOY_HOST != '' && env.DEPLOY_SSH_KEY != '' && env.DEPLOY_STACK_DIR != ''
