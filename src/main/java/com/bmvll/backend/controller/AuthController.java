@@ -1,5 +1,7 @@
 package com.bmvll.backend.controller;
 
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -35,6 +37,11 @@ public class AuthController {
     @GetMapping("/me")
     public UserResponse me(Authentication authentication) {
         return authService.getCurrentUser(authentication);
+    }
+
+    @GetMapping("/staff")
+    public List<UserResponse> staff() {
+        return authService.findStaff();
     }
 
     @PostMapping("/register")
