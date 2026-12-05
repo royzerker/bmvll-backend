@@ -13,5 +13,7 @@ public record MemberRequest(
         @NotBlank @Size(max = 100) String firstName,
         @NotBlank @Size(max = 100) String lastName,
         @NotBlank @Email String email,
-        @Size(max = 20) String phone) {
+        @Size(max = 20) String phone,
+        Boolean minor,
+        @Size(max = 200) String guardianName) {
 }
