@@ -1,14 +1,17 @@
 # Despliegue de BMVLL (API + app) con Docker Compose.
 # - app: nginx con el frontend (ghcr.io/royzerker/bmvll-app). Sirve la SPA y reenvía /api y Swagger a la API.
-# - api: Spring Boot (ghcr.io/royzerker/bmvll-backend). Solo es accesible dentro de la red del stack.
+# - api: Spring Boot (ghcr.io/royzerker/bmvll-backend). La app la usa por la red del stack (/api) y
+#   también se publica en su propio subdominio para Swagger y clientes externos.
 # La base de datos es MongoDB Atlas (MONGODB_URI en .env).
 #
 # .env (junto a este archivo, nunca en el repo): JWT_SECRET, JWT_EXPIRATION_MS,
 #   BOOTSTRAP_ADMIN_EMAIL, BOOTSTRAP_ADMIN_PASSWORD, SEED_USER_PASSWORD y MONGODB_URI.
-# En el servidor: /home/ghost/apps/bmvll. El nginx del host publica bmvll.razorstack.dev → 127.0.0.1:3017 (app).
+# En el servidor: /home/ghost/apps/bmvll. El nginx del host publica:
+#   bmvll.razorstack.dev     → 127.0.0.1:3017 (app)
+#   api-bmvll.razorstack.dev → 127.0.0.1:3016 (api, Swagger en /swagger-ui/index.html)
 # Los workflows "Docker publish" de ambos repos copian este archivo y actualizan su contenedor.
 #
-# Local: docker compose -f deploy/docker-compose.yml up -d  → http://localhost:3017
+# Local: docker compose -f deploy/docker-compose.yml up -d  → app http://localhost:3017, api http://localhost:3016
 name: bmvll
 
 services:
@@ -22,8 +25,8 @@ services:
       SEED_ENABLED: 'true'
       # La JVM respeta el límite del contenedor: el heap usa hasta el 75 % de mem_limit.
       JAVA_TOOL_OPTIONS: '-XX:MaxRAMPercentage=75'
-    expose:
-      - '8080'
+    ports:
+      - '127.0.0.1:3016:8080'
     # Droplet compartido: tope para que la JVM no crezca a costa de otros servicios.
     mem_limit: 768m
 
